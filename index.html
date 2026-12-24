@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#315b3b">
+<meta name="description" content="Mój Warzywnik 365 — planowanie siewów, grządek i prac ogrodowych.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Mój Warzywnik 365</title>
+<style>
+:root{--green:#315b3b;--green2:#47794e;--cream:#f6f7f1;--ink:#243328;--muted:#69766b;--line:#e1e7dc;--white:#fff;--gold:#e5b85c}
+*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+header{background:var(--green);color:white;padding:calc(16px + env(safe-area-inset-top)) 18px 20px;border-radius:0 0 24px 24px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:800;font-size:21px;letter-spacing:-.4px}.sub{opacity:.82;font-size:13px;margin-top:4px}.month-pill{background:#ffffff20;border:1px solid #ffffff50;border-radius:999px;padding:8px 11px;font-size:12px}
+main{max-width:760px;margin:auto;padding:16px}.view{display:none}.view.active{display:block}
+h2{font-size:20px;margin:6px 0 12px}h3{font-size:16px;margin:0 0 8px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #253c2510}
+.hero{background:#e8f0e5;border:1px solid #d6e4d2;border-radius:18px;padding:16px;margin:14px 0}.hero strong{font-size:18px}.muted{color:var(--muted);font-size:13px;line-height:1.45}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}.stat{background:white;border:1px solid var(--line);border-radius:15px;padding:12px}.stat b{display:block;font-size:22px;color:var(--green)}.stat span{font-size:11px;color:var(--muted)}
+button,input,select,textarea{font:inherit}button{border:0;border-radius:12px;padding:11px 14px;background:var(--green);color:white;font-weight:650;cursor:pointer}button.secondary{background:#e8eee5;color:var(--green)}button.danger{background:#f8e9e5;color:#8d3e2d}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted);font-weight:600}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:11px;padding:12px;color:var(--ink)}.field textarea{min-height:70px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fffffff2;backdrop-filter:blur(16px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:transparent;color:var(--muted);padding:6px 2px;font-size:10px;font-weight:600;display:grid;gap:3px;justify-items:center;border-radius:10px}nav button span{font-size:19px}nav button.active{color:var(--green);background:#eaf1e7}
+.task{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}.task:last-child{border:0}.task input{width:20px;height:20px;accent-color:var(--green);margin-top:2px}.task.done .tasktext{text-decoration:line-through;color:#89938a}.tag{display:inline-block;background:#edf3e9;color:var(--green);padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700;margin:3px 3px 0 0}
+.monthnav{display:flex;align-items:center;justify-content:space-between;margin:10px 0}.monthnav button{padding:8px 12px}.plant{padding:12px 0;border-bottom:1px solid var(--line)}.plant:last-child{border:0}.empty{text-align:center;padding:24px;color:var(--muted)}
+.small{font-size:12px;color:var(--muted)}.install-note{background:#fff6df;border:1px solid #f0dfb6;border-radius:14px;padding:12px;font-size:13px;line-height:1.45;margin:12px 0}
+@media(min-width:650px){main{padding:22px}.stats{gap:14px}.card{padding:20px}}
+</style>
+</head>
+<body>
+<header><div class="top"><div><div class="brand">🌱 Mój Warzywnik 365</div><div class="sub">Twój ogród, dobrze zaplanowany</div></div><div class="month-pill" id="todayPill"></div></div></header>
+<main>
+<section id="home" class="view active">
+ <div class="hero"><strong id="welcomeTitle">Witaj w swoim warzywniku!</strong><p class="muted" id="welcomeText">Planuj siewy, pielęgnację i zbiory przez cały sezon.</p></div>
+ <div class="stats"><div class="stat"><b id="bedCount">0</b><span>grządki</span></div><div class="stat"><b id="taskCount">0</b><span>otwarte prace</span></div><div class="stat"><b id="doneCount">0</b><span>wykonane</span></div></div>
+ <div class="card"><div class="row"><h3>🌿 Co warto zrobić teraz?</h3><span class="tag" id="monthTag"></span></div><div id="homeTasks"></div></div>
+ <div class="card"><h3>🪴 Twoje grządki</h3><div id="homeBeds" class="muted">Nie dodano jeszcze grządek.</div><button class="secondary" style="margin-top:12px" onclick="showView('beds')">Zarządzaj grządkami</button></div>
+ <div class="install-note" id="installHelp">Aby dodać aplikację do ekranu iPhone’a: otwórz ją w Safari, stuknij <b>Udostępnij</b>, a następnie <b>Dodaj do ekranu początkowego</b>.</div>
+</section>
+<section id="sowing" class="view">
+ <h2>📅 Kalendarz siewów</h2><p class="muted">Orientacyjny kalendarz dla Polski. Terminy dostosuj do pogody, regionu i osłon.</p>
+ <div class="monthnav"><button class="secondary" onclick="changeMonth(-1)">‹</button><b id="calendarMonth"></b><button class="secondary" onclick="changeMonth(1)">›</button></div>
+ <div class="card" id="sowingList"></div>
+</section>
+<section id="beds" class="view">
+ <div class="row"><h2>🪴 Grządki</h2><button onclick="openBedForm()">+ Dodaj</button></div>
+ <div id="bedsList"></div>
+ <div id="bedForm" class="card" style="display:none">
+  <h3 id="bedFormTitle">Nowa grządka</h3><div class="field"><label>Nazwa</label><input id="bedName" placeholder="np. Grządka A"></div>
+  <div class="field"><label>Wymiary / opis</label><input id="bedSize" placeholder="np. 120 × 240 cm, pełne słońce"></div>
+  <div class="field"><label>Uprawiane rośliny</label><input id="bedPlants" placeholder="np. pomidor, bazylia, sałata"></div>
+  <div class="row"><button class="secondary" onclick="closeBedForm()">Anuluj</button><button onclick="saveBed()">Zapisz grządkę</button></div>
+ </div>
+</section>
+<section id="tasks" class="view">
+ <div class="row"><h2>🧤 Prace ogrodowe</h2><button onclick="addTaskPrompt()">+ Dodaj</button></div>
+ <p class="muted">Zaznaczaj wykonane prace. Dane są zapisywane na tym urządzeniu.</p>
+ <div class="card"><h3>Do zrobienia</h3><div id="todoList"></div></div>
+ <div class="card"><h3>Wykonane</h3><div id="completedList"></div></div>
+</section>
+<section id="neighbors" class="view">
+ <h2>🤝 Sąsiedztwo roślin</h2><p class="muted">Praktyczna ściąga do planowania nasadzeń współrzędnych.</p>
+ <div class="card"><h3>Dobre połączenia</h3><div id="goodPairs"></div></div>
+ <div class="card"><h3>Lepiej rozdzielić</h3><div id="badPairs"></div></div>
+ <p class="small">Zestawienie ma charakter orientacyjny — reakcje zależą m.in. od odmiany, gleby, zagęszczenia i presji szkodników.</p>
+</section>
+</main>
+<nav>
+ <button class="active" data-view="home" onclick="showView('home')"><span>⌂</span>Start</button>
+ <button data-view="sowing" onclick="showView('sowing')"><span>🗓</span>Siew</button>
+ <button data-view="beds" onclick="showView('beds')"><span>▤</span>Grządki</button>
+ <button data-view="tasks" onclick="showView('tasks')"><span>✓</span>Prace</button>
+ <button data-view="neighbors" onclick="showView('neighbors')"><span>♡</span>Sąsiedztwo</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const monthNames=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const sowing={
+0:[['Papryka','Wysiew do pojemników w ciepłym, jasnym miejscu.'],['Bakłażan','Wysiew pod osłonami, zapewnij dużo światła.']],
+1:[['Pomidor','Wysiew na rozsadę pod koniec miesiąca lub w marcu.'],['Por','Wysiew na rozsadę.'],['Seler','Wysiew na rozsadę, kiełkuje długo.']],
+2:[['Sałata','Wysiew do gruntu pod osłoną lub na rozsadę.'],['Rzodkiewka','Wysiew wprost do gruntu, sukcesywnie.'],['Marchew','Wczesny siew do gruntu, gdy gleba obeschnie.'],['Szpinak','Wysiew do gruntu.'],['Groch','Wysiew wprost do gruntu.']],
+3:[['Burak ćwikłowy','Siew wprost do gruntu.'],['Pietruszka','Siew wprost do gruntu.'],['Koper','Siew sukcesywny.'],['Cukinia','Rozsada pod koniec miesiąca.'],['Ogórek','Rozsada pod koniec miesiąca lub siew później.']],
+4:[['Fasola','Siew po ustąpieniu przymrozków i ogrzaniu gleby.'],['Ogórek','Siew wprost do gruntu po ociepleniu.'],['Dynia','Siew lub sadzenie rozsady.'],['Bazylia','Wysiew lub sadzenie rozsady w cieple.']],
+5:[['Sałata','Siew odmian letnich, zapewnij wilgoć i półcień.'],['Fasola','Kolejny rzut siewu.'],['Koper','Siew sukcesywny.']],
+6:[['Rzodkiewka','Wybieraj odmiany na lato i siej w chłodniejszym miejscu.'],['Szpinak','Możliwy siew odmian odpornych na wybijanie, w półcieniu.'],['Rzepa','Siew na zbiór jesienny.']],
+7:[['Sałata','Siew na zbiór jesienny.'],['Rzodkiewka','Siew na jesienny zbiór.'],['Szpinak','Siew pod koniec miesiąca.']],
+8:[['Rukola','Siew do gruntu, także do pojemników.'],['Szpinak','Siew na jesienny zbiór.'],['Roszponka','Siew na zbiór jesienno-zimowy.']],
+9:[['Czosnek','Sadzenie ząbków jesienią, gdy gleba jest chłodna.'],['Szpinak','Możliwy siew na przezimowanie.']],
+10:[['Czosnek','Sadzenie, jeśli warunki glebowe pozwalają.'],['Bób','Siew ozimy w łagodniejszych stanowiskach.']],
+11:[['Microgreens','Wysiew na parapecie przez cały rok.']]
+};
+const monthlyTasks={
+0:['Zaplanuj płodozmian i zamów nasiona.','Sprawdź kiełkowanie przechowywanych nasion.'],
+1:['Wysiej paprykę i seler na rozsadę.','Przygotuj pojemniki i podłoże do rozsad.'],
+2:['Przygotuj grządki, gdy gleba obeschnie.','Wysiej pierwsze warzywa odporne na chłód.'],
+3:['Hartuj rozsadę przed wysadzeniem.','Uzupełnij kompost i ściółkę.'],
+4:['Po przymrozkach wysadź rośliny ciepłolubne.','Regularnie podlewaj młode nasadzenia.'],
+5:['Podwiązuj pomidory i usuwaj wilki.','Ściółkuj glebę i kontroluj szkodniki.'],
+6:['Zbieraj plony regularnie.','Podlewaj rzadziej, ale obficie.'],
+7:['Wysiewaj warzywa na jesienny zbiór.','Usuwaj porażone liście i resztki roślin.'],
+8:['Zbieraj i susz nasiona zdrowych roślin.','Wysiewaj poplony i warzywa liściowe.'],
+9:['Posadź czosnek i przygotuj grządki do zimy.','Dodaj kompost na wolne powierzchnie.'],
+10:['Oczyść narzędzia i zabezpiecz system nawadniania.','Zaplanuj rotację upraw na kolejny sezon.'],
+11:['Przejrzyj notatki i zaplanuj przyszły sezon.','Sprawdź zapasy nasion.']
+};
+const good=[['Pomidor','Bazylia, sałata, aksamitka'],['Marchew','Cebula, por, sałata'],['Fasola','Kukurydza, ogórek'],['Kapusta','Seler, koper'],['Ogórek','Koper, fasola'],['Burak','Sałata, cebula']];
+const bad=[['Pomidor','Ziemniak (wspólne choroby)'],['Cebula','Fasola, groch'],['Marchew','Koper włoski'],['Kapustne','Inne kapustne (nagromadzenie szkodników)'],['Ogórek','Szałwia (często niekorzystne sąsiedztwo)']];
+let state={beds:[],tasks:[],month:new Date().getMonth(),editId:null};
+function load(){try{const x=JSON.parse(localStorage.getItem('mw365'));if(x)state={...state,...x}}catch(e){}}
+function save(){localStorage.setItem('mw365',JSON.stringify(state));render()}
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.view===v));window.scrollTo(0,0)}
+function changeMonth(d){state.month=(state.month+d+12)%12;renderSowing()}
+function renderSowing(){ $('calendarMonth').textContent=monthNames[state.month];$('sowingList').innerHTML=(sowing[state.month]||[]).map(p=>`<div class="plant"><b>${p[0]}</b><div class="muted">${p[1]}</div></div>`).join('')||'<div class="empty">Brak typowych siewów — zaplanuj prace pielęgnacyjne.</div>'}
+function renderPairs(id,data){$(id).innerHTML=data.map(p=>`<div class="plant"><b>${p[0]}</b><div class="muted">${p[1]}</div></div>`).join('')}
+function openBedForm(id=null){state.editId=id;let b=state.beds.find(x=>x.id===id);$('bedForm').style.display='block';$('bedFormTitle').textContent=b?'Edytuj grządkę':'Nowa grządka';$('bedName').value=b?.name||'';$('bedSize').value=b?.size||'';$('bedPlants').value=b?.plants||'';$('bedName').focus()}
+function closeBedForm(){$('bedForm').style.display='none';state.editId=null}
+function saveBed(){let name=$('bedName').value.trim();if(!name){alert('Podaj nazwę grządki.');return}let b={id:state.editId||Date.now(),name,size:$('bedSize').value.trim(),plants:$('bedPlants').value.trim()};if(state.editId)state.beds=state.beds.map(x=>x.id===state.editId?b:x);else state.beds.push(b);closeBedForm();save()}
+function deleteBed(id){if(confirm('Usunąć tę grządkę?')){state.beds=state.beds.filter(x=>x.id!==id);save()}}
+function addTaskPrompt(){let t=prompt('Jaką pracę chcesz dodać?');if(t&&t.trim()){state.tasks.unshift({id:Date.now(),text:t.trim(),done:false});save()}}
+function toggleTask(id){state.tasks=state.tasks.map(t=>t.id===id?{...t,done:!t.done}:t);save()}
+function deleteTask(id){state.tasks=state.tasks.filter(t=>t.id!==id);save()}
+function seedTasks(){let m=new Date().getMonth();if(!state.seededMonth||state.seededMonth!==m){let existing=state.tasks.map(t=>t.text);monthlyTasks[m].forEach(t=>{if(!existing.includes(t))state.tasks.push({id:Date.now()+Math.random(),text:t,done:false,seasonal:true})});state.seededMonth=m;localStorage.setItem('mw365',JSON.stringify(state))}}
+function render(){let m=new Date().getMonth();$('todayPill').textContent=new Date().toLocaleDateString('pl-PL',{day:'numeric',month:'long'});$('monthTag').textContent=monthNames[m];$('bedCount').textContent=state.beds.length;$('taskCount').textContent=state.tasks.filter(t=>!t.done).length;$('doneCount').textContent=state.tasks.filter(t=>t.done).length;
+$('homeTasks').innerHTML=state.tasks.filter(t=>!t.done).slice(0,4).map(t=>`<div class="task"><input type="checkbox" onchange="toggleTask(${t.id})"><div class="tasktext">${esc(t.text)}</div></div>`).join('')||'<div class="muted">Na dziś brak otwartych zadań. Dodaj własne prace w zakładce Prace.</div>';
+$('homeBeds').innerHTML=state.beds.length?state.beds.slice(0,3).map(b=>`<div class="plant"><b>${esc(b.name)}</b><div class="muted">${esc(b.plants||b.size||'Brak opisu')}</div></div>`).join(''):'Nie dodano jeszcze grządek.';
+$('bedsList').innerHTML=state.beds.map(b=>`<div class="card"><div class="row"><b>${esc(b.name)}</b><div><button class="secondary" onclick="openBedForm(${b.id})">Edytuj</button> <button class="danger" onclick="deleteBed(${b.id})">Usuń</button></div></div><div class="muted">${esc(b.size||'Brak wymiarów')}<br>${esc(b.plants||'Nie wpisano roślin')}</div></div>`).join('')||'<div class="empty">Nie masz jeszcze grządek. Dodaj pierwszą, aby zacząć planowanie.</div>';
+$('todoList').innerHTML=state.tasks.filter(t=>!t.done).map(t=>`<div class="task"><input type="checkbox" onchange="toggleTask(${t.id})"><div class="tasktext" style="flex:1">${esc(t.text)}</div><button class="danger" onclick="deleteTask(${t.id})">×</button></div>`).join('')||'<div class="muted">Wszystko zrobione! 🌼</div>';
+$('completedList').innerHTML=state.tasks.filter(t=>t.done).map(t=>`<div class="task done"><input type="checkbox" checked onchange="toggleTask(${t.id})"><div class="tasktext" style="flex:1">${esc(t.text)}</div><button class="danger" onclick="deleteTask(${t.id})">×</button></div>`).join('')||'<div class="muted">Wykonane zadania pojawią się tutaj.</div>';
+renderSowing();renderPairs('goodPairs',good);renderPairs('badPairs',bad)}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+load();seedTasks();render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>

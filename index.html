@@ -25,6 +25,18 @@ nav button{background:transparent;color:var(--muted);padding:6px 2px;font-size:1
 .monthnav{display:flex;align-items:center;justify-content:space-between;margin:10px 0}.monthnav button{padding:8px 12px}.plant{padding:12px 0;border-bottom:1px solid var(--line)}.plant:last-child{border:0}.empty{text-align:center;padding:24px;color:var(--muted)}
 .small{font-size:12px;color:var(--muted)}.install-note{background:#fff6df;border:1px solid #f0dfb6;border-radius:14px;padding:12px;font-size:13px;line-height:1.45;margin:12px 0}
 @media(min-width:650px){main{padding:22px}.stats{gap:14px}.card{padding:20px}}
+
+.bed-editor{margin-top:14px}.dimension-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.plant-palette{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0}
+.plant-choice{background:#f1f5ee;color:var(--ink);border:1px solid var(--line);padding:9px 4px;border-radius:12px;font-size:12px;display:grid;gap:3px;justify-items:center}
+.plant-choice .emoji{font-size:24px}.plant-choice.selected{outline:2px solid var(--green);background:#e5f0e2}
+.bed-grid-wrap{overflow-x:auto;padding:5px 0 10px}
+.bed-grid{display:grid;gap:3px;width:max-content;max-width:100%;margin:0 auto}
+.bed-cell{width:clamp(42px,10vw,58px);height:clamp(42px,10vw,58px);padding:2px;background:#edf2e8;border:1px solid #cbd9c5;border-radius:8px;color:var(--green);display:grid;place-items:center;position:relative}
+.bed-cell .cell-emoji{font-size:clamp(21px,5vw,29px);line-height:1}.bed-cell .cell-label{font-size:8px;line-height:1;color:#53634f}
+.bed-cell.empty-cell{background:#f7f8f4;border-style:dashed;color:#a1ada0}
+.bed-summary{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.bed-summary .tag{font-size:11px}
+
 </style>
 </head>
 <body>
@@ -44,12 +56,30 @@ nav button{background:transparent;color:var(--muted);padding:6px 2px;font-size:1
 </section>
 <section id="beds" class="view">
  <div class="row"><h2>🪴 Grządki</h2><button onclick="openBedForm()">+ Dodaj</button></div>
+ <p class="muted">Układaj nasadzenia na planie z góry. Jedno pole siatki to 40 × 40 cm.</p>
  <div id="bedsList"></div>
  <div id="bedForm" class="card" style="display:none">
-  <h3 id="bedFormTitle">Nowa grządka</h3><div class="field"><label>Nazwa</label><input id="bedName" placeholder="np. Grządka A"></div>
-  <div class="field"><label>Wymiary / opis</label><input id="bedSize" placeholder="np. 120 × 240 cm, pełne słońce"></div>
-  <div class="field"><label>Uprawiane rośliny</label><input id="bedPlants" placeholder="np. pomidor, bazylia, sałata"></div>
-  <div class="row"><button class="secondary" onclick="closeBedForm()">Anuluj</button><button onclick="saveBed()">Zapisz grządkę</button></div>
+  <h3 id="bedFormTitle">Nowa grządka</h3>
+  <div class="field"><label>Nazwa grządki</label><input id="bedName" placeholder="np. Grządka A"></div>
+  <div class="dimension-grid">
+   <div class="field"><label>Szerokość (cm)</label><input id="bedWidth" type="number" min="40" step="40" value="120"></div>
+   <div class="field"><label>Długość (cm)</label><input id="bedLength" type="number" min="40" step="40" value="240"></div>
+  </div>
+  <div class="field"><label>Warunki / opis stanowiska</label><input id="bedSize" placeholder="np. pełne słońce, kompostowa ziemia"></div>
+  <div class="field"><label>Rośliny / notatka</label><input id="bedPlants" placeholder="np. pomidor, bazylia, sałata"></div>
+  <div class="bed-editor">
+   <h3>🌱 Wybierz roślinę i dotknij pola</h3>
+   <p class="muted">Wybrana roślina zostanie umieszczona w każdym dotkniętym kwadracie. Wybierz „Gumka”, aby wyczyścić pola.</p>
+   <div id="plantPalette" class="plant-palette"></div>
+   <div class="dimension-grid">
+    <div class="field"><label>Rozstawa roślin (cm)</label><input id="plantSpacing" type="number" min="5" max="100" value="40" oninput="updatePlantCount()"></div>
+    <div class="field"><label>Wybrana roślina</label><input id="selectedPlantLabel" value="🍅 Pomidor" readonly></div>
+   </div>
+   <div class="row"><b>Plan grządki — widok z góry</b><span class="tag" id="gridDimensions">3 × 6 pól</span></div>
+   <div class="bed-grid-wrap"><div id="bedGrid" class="bed-grid"></div></div>
+   <div id="plantCountInfo" class="bed-summary"></div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="secondary" onclick="closeBedForm()">Anuluj</button><button onclick="saveBed()">Zapisz grządkę</button></div>
  </div>
 </section>
 <section id="tasks" class="view">
@@ -112,9 +142,60 @@ function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.t
 function changeMonth(d){state.month=(state.month+d+12)%12;renderSowing()}
 function renderSowing(){ $('calendarMonth').textContent=monthNames[state.month];$('sowingList').innerHTML=(sowing[state.month]||[]).map(p=>`<div class="plant"><b>${p[0]}</b><div class="muted">${p[1]}</div></div>`).join('')||'<div class="empty">Brak typowych siewów — zaplanuj prace pielęgnacyjne.</div>'}
 function renderPairs(id,data){$(id).innerHTML=data.map(p=>`<div class="plant"><b>${p[0]}</b><div class="muted">${p[1]}</div></div>`).join('')}
-function openBedForm(id=null){state.editId=id;let b=state.beds.find(x=>x.id===id);$('bedForm').style.display='block';$('bedFormTitle').textContent=b?'Edytuj grządkę':'Nowa grządka';$('bedName').value=b?.name||'';$('bedSize').value=b?.size||'';$('bedPlants').value=b?.plants||'';$('bedName').focus()}
+const plantCatalog=[
+ {id:'tomato',name:'Pomidor',emoji:'🍅',spacing:50},
+ {id:'basil',name:'Bazylia',emoji:'🌿',spacing:20},
+ {id:'lettuce',name:'Sałata',emoji:'🥬',spacing:25},
+ {id:'carrot',name:'Marchew',emoji:'🥕',spacing:5},
+ {id:'onion',name:'Cebula',emoji:'🧅',spacing:10},
+ {id:'pepper',name:'Papryka',emoji:'🫑',spacing:40},
+ {id:'cucumber',name:'Ogórek',emoji:'🥒',spacing:40},
+ {id:'strawberry',name:'Truskawka',emoji:'🍓',spacing:30},
+ {id:'bean',name:'Fasola',emoji:'🫘',spacing:15},
+ {id:'kale',name:'Jarmuż',emoji:'🥬',spacing:45},
+ {id:'radish',name:'Rzodkiewka',emoji:'🌱',spacing:5},
+ {id:'empty',name:'Gumka',emoji:'🧽',spacing:40}
+];
+let activePlant='tomato', editorCells=[];
+function bedDims(){let w=Math.max(40,Number($('bedWidth').value)||120),l=Math.max(40,Number($('bedLength').value)||240);return {w,l,cols:Math.min(12,Math.max(1,Math.floor(w/40))),rows:Math.min(20,Math.max(1,Math.floor(l/40)))}}
+function openBedForm(id=null){
+ state.editId=id;let b=state.beds.find(x=>x.id===id);$('bedForm').style.display='block';
+ $('bedFormTitle').textContent=b?'Edytuj grządkę':'Nowa grządka';
+ $('bedName').value=b?.name||'';$('bedSize').value=b?.size||'';$('bedPlants').value=b?.plants||'';
+ $('bedWidth').value=b?.widthCm||120;$('bedLength').value=b?.lengthCm||240;
+ let dims=bedDims(),total=dims.rows*dims.cols;
+ editorCells=b?.cells?b.cells.slice(0,total):[];
+ while(editorCells.length<total)editorCells.push(null);
+ activePlant='tomato';$('plantSpacing').value=50;renderPlantPalette();renderBedGrid();$('bedName').focus();
+}
 function closeBedForm(){$('bedForm').style.display='none';state.editId=null}
-function saveBed(){let name=$('bedName').value.trim();if(!name){alert('Podaj nazwę grządki.');return}let b={id:state.editId||Date.now(),name,size:$('bedSize').value.trim(),plants:$('bedPlants').value.trim()};if(state.editId)state.beds=state.beds.map(x=>x.id===state.editId?b:x);else state.beds.push(b);closeBedForm();save()}
+function renderPlantPalette(){
+ $('plantPalette').innerHTML=plantCatalog.map(p=>`<button type="button" class="plant-choice ${p.id===activePlant?'selected':''}" onclick="choosePlant('${p.id}')"><span class="emoji">${p.emoji}</span><span>${p.name}</span></button>`).join('');
+ let p=plantCatalog.find(x=>x.id===activePlant);$('selectedPlantLabel').value=p?p.emoji+' '+p.name:'';
+}
+function choosePlant(id){activePlant=id;let p=plantCatalog.find(x=>x.id===id);if(p&&id!=='empty')$('plantSpacing').value=p.spacing;renderPlantPalette();updatePlantCount()}
+function renderBedGrid(){
+ let d=bedDims(),total=d.rows*d.cols;
+ while(editorCells.length<total)editorCells.push(null);editorCells=editorCells.slice(0,total);
+ $('gridDimensions').textContent=`${d.rows} × ${d.cols} pól (${d.w} × ${d.l} cm)`;
+ $('bedGrid').style.gridTemplateColumns=`repeat(${d.cols}, minmax(42px, 58px))`;
+ $('bedGrid').innerHTML=editorCells.map((id,i)=>{let p=plantCatalog.find(x=>x.id===id);return `<button type="button" class="bed-cell ${p?'':'empty-cell'}" onclick="paintCell(${i})" aria-label="Pole ${i+1}"><span class="cell-emoji">${p?p.emoji:'＋'}</span><span class="cell-label">${p?p.name:'wolne'}</span></button>`}).join('');
+ updatePlantCount();
+}
+function paintCell(i){editorCells[i]=activePlant==='empty'?null:activePlant;renderBedGrid()}
+function updatePlantCount(){
+ let d=bedDims(),spacing=Math.max(5,Number($('plantSpacing').value)||40);
+ let chosen=plantCatalog.find(x=>x.id===activePlant),occupied=editorCells.filter(Boolean).length;
+ let theoretical=Math.floor(d.w/spacing)*Math.floor(d.l/spacing);
+ $('plantCountInfo').innerHTML=`<span class="tag">Pola: ${d.rows*d.cols}</span><span class="tag">Obsadzone: ${occupied}</span><span class="tag">Wolne: ${d.rows*d.cols-occupied}</span><span class="tag">Przy rozstawie ${spacing} cm: ok. ${theoretical} ${chosen&&chosen.id!=='empty'?chosen.name.toLowerCase()+' ':''}na całej grządce</span>`;
+}
+function saveBed(){
+ let name=$('bedName').value.trim();if(!name){alert('Podaj nazwę grządki.');return}
+ let d=bedDims(),old=state.beds.find(x=>x.id===state.editId);
+ let b={...(old||{}),id:state.editId||Date.now(),name,widthCm:d.w,lengthCm:d.l,size:$('bedSize').value.trim()||`${d.w} × ${d.l} cm`,plants:$('bedPlants').value.trim(),cells:editorCells.slice(0,d.rows*d.cols),gridRows:d.rows,gridCols:d.cols};
+ if(state.editId)state.beds=state.beds.map(x=>x.id===state.editId?b:x);else state.beds.push(b);
+ closeBedForm();save();
+}
 function deleteBed(id){if(confirm('Usunąć tę grządkę?')){state.beds=state.beds.filter(x=>x.id!==id);save()}}
 function addTaskPrompt(){let t=prompt('Jaką pracę chcesz dodać?');if(t&&t.trim()){state.tasks.unshift({id:Date.now(),text:t.trim(),done:false});save()}}
 function toggleTask(id){state.tasks=state.tasks.map(t=>t.id===id?{...t,done:!t.done}:t);save()}
@@ -123,12 +204,13 @@ function seedTasks(){let m=new Date().getMonth();if(!state.seededMonth||state.se
 function render(){let m=new Date().getMonth();$('todayPill').textContent=new Date().toLocaleDateString('pl-PL',{day:'numeric',month:'long'});$('monthTag').textContent=monthNames[m];$('bedCount').textContent=state.beds.length;$('taskCount').textContent=state.tasks.filter(t=>!t.done).length;$('doneCount').textContent=state.tasks.filter(t=>t.done).length;
 $('homeTasks').innerHTML=state.tasks.filter(t=>!t.done).slice(0,4).map(t=>`<div class="task"><input type="checkbox" onchange="toggleTask(${t.id})"><div class="tasktext">${esc(t.text)}</div></div>`).join('')||'<div class="muted">Na dziś brak otwartych zadań. Dodaj własne prace w zakładce Prace.</div>';
 $('homeBeds').innerHTML=state.beds.length?state.beds.slice(0,3).map(b=>`<div class="plant"><b>${esc(b.name)}</b><div class="muted">${esc(b.plants||b.size||'Brak opisu')}</div></div>`).join(''):'Nie dodano jeszcze grządek.';
-$('bedsList').innerHTML=state.beds.map(b=>`<div class="card"><div class="row"><b>${esc(b.name)}</b><div><button class="secondary" onclick="openBedForm(${b.id})">Edytuj</button> <button class="danger" onclick="deleteBed(${b.id})">Usuń</button></div></div><div class="muted">${esc(b.size||'Brak wymiarów')}<br>${esc(b.plants||'Nie wpisano roślin')}</div></div>`).join('')||'<div class="empty">Nie masz jeszcze grządek. Dodaj pierwszą, aby zacząć planowanie.</div>';
+$('bedsList').innerHTML=state.beds.map(b=>{let cols=b.gridCols||Math.max(1,Math.floor((b.widthCm||120)/40)),rows=b.gridRows||Math.max(1,Math.floor((b.lengthCm||240)/40)),cells=b.cells||[];let preview=cells.slice(0,rows*cols).map(id=>{let p=plantCatalog.find(x=>x.id===id);return p?p.emoji:'·'}).join(' ');return `<div class="card"><div class="row"><b>${esc(b.name)}</b><div><button class="secondary" onclick="openBedForm(${b.id})">Edytuj plan</button> <button class="danger" onclick="deleteBed(${b.id})">Usuń</button></div></div><div class="muted">${esc(b.size||`${b.widthCm||'—'} × ${b.lengthCm||'—'} cm`)}<br>${esc(b.plants||'Rośliny oznaczone na planie')}</div><div class="bed-summary"><span class="tag">${rows} × ${cols} pól</span><span class="tag">${cells.filter(Boolean).length} obsadzonych</span></div><div style="font-size:18px;line-height:1.7;word-break:break-word">${preview||'Pusta grządka'}</div></div>`}).join('')||'<div class="empty">Nie masz jeszcze grządek. Dodaj pierwszą, aby zacząć planowanie.</div>';
 $('todoList').innerHTML=state.tasks.filter(t=>!t.done).map(t=>`<div class="task"><input type="checkbox" onchange="toggleTask(${t.id})"><div class="tasktext" style="flex:1">${esc(t.text)}</div><button class="danger" onclick="deleteTask(${t.id})">×</button></div>`).join('')||'<div class="muted">Wszystko zrobione! 🌼</div>';
 $('completedList').innerHTML=state.tasks.filter(t=>t.done).map(t=>`<div class="task done"><input type="checkbox" checked onchange="toggleTask(${t.id})"><div class="tasktext" style="flex:1">${esc(t.text)}</div><button class="danger" onclick="deleteTask(${t.id})">×</button></div>`).join('')||'<div class="muted">Wykonane zadania pojawią się tutaj.</div>';
 renderSowing();renderPairs('goodPairs',good);renderPairs('badPairs',bad)}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 load();seedTasks();render();
+['bedWidth','bedLength'].forEach(id=>{let el=$(id);if(el)el.addEventListener('input',renderBedGrid)});
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>

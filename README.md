@@ -25,3 +25,11 @@ Otwórz `index.html` w przeglądarce, aby przetestować podstawowe funkcje. Inst
 - Dane grządek i zadań są przechowywane lokalnie w przeglądarce na danym urządzeniu. Wyczyść dane Safari = możesz utracić dane. Nie ma jeszcze synchronizacji między urządzeniami ani kont użytkowników.
 - Kalendarz jest orientacyjny; dostosuj terminy do mikroklimatu, pogody i odmian.
 - Po zmianie plików zwiększ wartość CACHE w `sw.js` (np. `mw365-v2`), aby wymusić odświeżenie cache.
+
+
+## Aktualizacja: interaktywny plan grządek
+- W edycji grządki ustaw szerokość i długość w cm (siatka ma pola 40 × 40 cm).
+- Wybierz ikonę rośliny, a następnie dotykaj pól, aby rozmieścić rośliny.
+- „Gumka” usuwa oznaczenie z wybranego pola.
+- Rozstawa pokazuje orientacyjną liczbę roślin możliwych do rozmieszczenia na całej powierzchni.
+- Zapisane plany trafiają do tego samego lokalnego zapisu co pozostałe dane.
